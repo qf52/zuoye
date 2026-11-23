@@ -97,6 +97,11 @@ dc up --wait --wait-timeout "$HEALTH_TIMEOUT" --no-build --pull never
 web_stopped=0
 ./check.sh
 pass '11 故障巡检非零并写告警'
+expect_code 1 ./check.sh --disk 0 --mem 0
+grep -E '磁盘 .* 超过 0%|内存 .* 超过 0%' "$tmp/output"
+grep -q '磁盘 .* 超过 0%' "$tmp/output"
+grep -q '内存 .* 超过 0%' "$tmp/output"
+pass '附加 磁盘和内存阈值均触发'
 pass "12 一键部署 $elapsed 秒"
 previous=$(docker inspect -f '{{.Image}}' "$(dc ps -q web)")
 expect_code 1 ./deploy.sh --offline --log "$tmp/no-such.log"

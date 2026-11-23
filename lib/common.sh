@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 log() { printf '[%s] %s\n' "$(date '+%F %T')" "$*"; }
 die() { log "错误：$*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null || die "缺少依赖：$1"; }

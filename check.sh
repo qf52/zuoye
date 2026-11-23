@@ -26,8 +26,9 @@ alert() {
     log "告警：$*" | tee -a "$ROOT/out/alert.log" >&2
     rc=1
 }
-used=$(df -P "$ROOT" | awk 'NR==2{gsub(/%/,"",$5);print $5}')
-ram=$(free -b | awk '/^Mem:/{printf "%d",100*($2-$7)/$2}')
+used=$(LC_ALL=C df -P "$ROOT" | awk 'NR==2{print $5}' | grep -oE '^[0-9]+')
+ram=$(LC_ALL=C free -b | awk '/^Mem:/ && $2>0 {printf "%d",100*($2-$7)/$2}')
+[[ $used =~ ^[0-9]+$ && $ram =~ ^[0-9]+$ ]] || die '无法读取磁盘或内存用量'
 log "磁盘 $used%（阈值 $disk%），内存 $ram%（阈值 $mem%）"
 if (( used > disk )); then alert "磁盘 $used% 超过 $disk%"; fi
 if (( ram > mem )); then alert "内存 $ram% 超过 $mem%"; fi
