@@ -1,0 +1,1 @@
+本仓库脚本及看板用于课程设计。配套镜像来自 Docker Official Images 的 nginx 与 postgres。镜像内组件保留上游许可证。
