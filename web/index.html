@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>课程网站访问看板</title>
+<style>
+:root{font-family:"Microsoft YaHei",system-ui,sans-serif;color:#18252f;background:#f2f5f7}
+body{max-width:960px;margin:auto;padding:24px}h1{font-size:2rem;margin:.4rem 0}p{line-height:1.5}
+nav{display:flex;gap:1.4rem;flex-wrap:wrap}a{color:#126266}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:20px 0}
+.card,section{background:#fff;border:1px solid #d8e1e6;border-radius:12px;padding:16px}
+.card strong{display:block;font-size:1.7rem;color:#126266}section{margin:14px 0;overflow-x:auto}
+table{border-collapse:collapse;width:100%;text-align:left}tr{border-bottom:1px solid #e3eaee}
+td,th{padding:8px;overflow-wrap:anywhere}td:last-child,th:last-child{text-align:right}
+progress{accent-color:#126266;width:min(220px,40%);height:.9rem;margin-right:8px}#status{min-height:1.5em}
+</style>
+<script defer src="/dashboard.js"></script>
+</head>
+<body>
+<header><h1>课程网站访问看板</h1><p id="status" role="status">正在读取统计结果</p>
+<nav><a href="/report/report.md">完整报告</a><a href="/report/summary.csv" download>下载 CSV</a><a href="/healthz">健康检查</a></nav></header>
+<main>
+<div class="grid" id="totals"></div>
+<section><h2>热门页面</h2><div id="urls"></div></section>
+<section><h2>状态码分布</h2><div id="statuses"></div></section>
+<section><h2>5xx 错误明细</h2><div id="errors"></div></section>
+<section><h2>按小时请求量</h2><p id="peak"></p><div id="hours"></div></section>
+</main>
+</body>
+</html>

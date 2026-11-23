@@ -1,0 +1,57 @@
+services:
+  web:
+    build:
+      context: .
+      args:
+        WEB_BASE: nginx:alpine
+        WEB_INTERNAL_PORT: ${WEB_INTERNAL_PORT:?run init.sh}
+    image: logops-web:1.0
+    pull_policy: never
+    restart: unless-stopped
+    environment:
+      WEB_INTERNAL_PORT: ${WEB_INTERNAL_PORT:?run init.sh}
+    ports:
+      - "${WEB_BIND:?run init.sh}:${WEB_PORT:?run init.sh}:${WEB_INTERNAL_PORT:?run init.sh}"
+    volumes:
+      - ./data/logs:/srv/logops/logs:ro
+      - ./conf:/etc/logops/conf:ro
+      - ./out:/srv/logops/out:ro
+    networks: [frontend]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$$WEB_INTERNAL_PORT/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 8
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+  db:
+    image: postgres:16-alpine
+    pull_policy: never
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?run init.sh}
+      POSTGRES_DB: ${POSTGRES_DB:?run init.sh}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run init.sh}
+      PGPORT: ${DB_PORT:?run init.sh}
+    command: ["postgres", "-p", "${DB_PORT:?run init.sh}"]
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p $$PGPORT -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+volumes:
+  dbdata:
+networks:
+  frontend:
+  backend:
+    internal: true

@@ -1,0 +1,2 @@
+*/5 * * * * PATH=/usr/local/bin:/usr/bin:/bin /bin/bash '@ROOT@/check.sh' >> '@ROOT@/out/cron.log' 2>&1
+15 2 * * * PATH=/usr/local/bin:/usr/bin:/bin /bin/bash '@ROOT@/maintain.sh' --daily >> '@ROOT@/out/cron.log' 2>&1
