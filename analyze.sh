@@ -4,7 +4,9 @@ set -Eeuo pipefail
 source "$(dirname -- "$0")/lib/common.sh"
 trap 'on_error "$LINENO" "$?"' ERR
 usage() { echo '用法：./analyze.sh --log FILE --top N --out DIR'; }
-file= top= out=
+file=''
+top=''
+out=''
 while (( $# )); do
     case $1 in
         --help) usage; exit 0;;

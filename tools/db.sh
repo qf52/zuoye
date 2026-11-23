@@ -6,7 +6,8 @@ trap 'on_error "$LINENO" "$?"' ERR
 usage(){ echo '用法：./tools/db.sh sync --file CSV | backup --file DUMP | restore --file DUMP --db NEW_DB | verify --db DB'; }
 op=${1-}
 case $op in --help) usage; exit 0;; sync|backup|restore|verify) shift;; *) bad_args;; esac
-file= db=
+file=''
+db=''
 while (( $# )); do
     [[ $# -ge 2 && -n $2 && $2 != --* ]] || bad_args
     case $1 in --file) file=$2;; --db) db=$2;; *) bad_args;; esac
@@ -51,5 +52,5 @@ case $op in
         log "已恢复到新库 $db";;
     verify)
         dc exec -T db psql -X -U "$POSTGRES_USER" -d "${db:-$POSTGRES_DB}" -v ON_ERROR_STOP=1 -c \
-          "SELECT count(*) AS rows, count(DISTINCT report_day) AS days, sum(value) FILTER (WHERE metric='total') AS total_requests, md5(string_agg(row::text, E'\\n' ORDER BY report_day,metric,key)) AS digest FROM report_metrics AS row;";;
+          "SELECT count(*) AS rows, count(DISTINCT report_day) AS days, sum(value) FILTER (WHERE metric='total') AS total_requests, md5(string_agg(m::text, E'\\n' ORDER BY report_day,metric,key)) AS digest FROM report_metrics AS m;";;
 esac

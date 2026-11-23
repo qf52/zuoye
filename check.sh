@@ -4,7 +4,8 @@ set -Eeuo pipefail
 source "$(dirname -- "$0")/lib/common.sh"
 trap 'on_error "$LINENO" "$?"' ERR
 usage(){ echo '用法：./check.sh [--disk N] [--mem N]'; }
-disk_override= mem_override=
+disk_override=''
+mem_override=''
 while (( $# )); do
     case $1 in
         --help) usage; exit 0;;

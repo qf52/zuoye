@@ -63,9 +63,7 @@ cleanup() {
     exit "$rc"
 }
 trap cleanup EXIT
-for image in postgres:16-alpine; do
-    docker image inspect "$image" >/dev/null 2>&1 || die "缺少 $image。先 docker load 或 docker pull"
-done
+docker image inspect postgres:16-alpine >/dev/null 2>&1 || die '缺少 postgres:16-alpine。先 docker load 或 docker pull'
 if (( offline )); then
     docker image inspect logops-web:1.0 >/dev/null 2>&1 || die '请先 docker load 离线镜像'
 else
