@@ -8,7 +8,8 @@ FROM ${WEB_BASE}
 ARG WEB_INTERNAL_PORT
 ENV WEB_INTERNAL_PORT=${WEB_INTERNAL_PORT}
 COPY --from=site /build/ /usr/share/nginx/html/
-COPY --chmod=755 web/start.sh /usr/local/bin/logops-start
+COPY web/start.sh /usr/local/bin/logops-start
+RUN chmod 755 /usr/local/bin/logops-start
 COPY web/nginx.conf.template /etc/logops/default.conf.template
 USER nginx
 EXPOSE ${WEB_INTERNAL_PORT}
