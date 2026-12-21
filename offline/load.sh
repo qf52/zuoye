@@ -11,7 +11,6 @@ done
 docker info >/dev/null || fail "请老师确认本账号有 Docker 使用权限"
 docker compose up --help | grep -- --wait-timeout >/dev/null || fail "需支持 --wait-timeout 的 Compose"
 [[ -z ${COMPOSE_PROJECT_NAME:-}${COMPOSE_FILE:-}${WEB_PORT:-}${WEB_BIND:-}${WEB_INTERNAL_PORT:-} ]] || fail "当前终端有配置覆盖变量，请换干净终端"
-[[ ! -e ~/x ]] || fail "~/x 已存在，请勿覆盖"
 [[ -z $(ss -Hltn 'sport = :18081') && -z $(docker ps -q --filter publish=18081) ]] || fail "18081 已占用"
 filter=label=com.docker.compose.project=demo1
 [[ -z $(docker ps -aq --filter "$filter") && -z $(docker volume ls -q --filter "$filter") && -z $(docker network ls -q --filter "$filter") && -z $(docker volume ls -q --filter name=^demo1_dbdata$) ]] || fail "demo1 已在使用"
@@ -36,4 +35,4 @@ while read -r tag id index; do
  current=$(docker image inspect --format '{{.Id}}' "$tag")
  [[ $current == "$id" || $current == "$index" ]] || fail "校验失败 $tag"
 done < image-ids.txt
-echo '准备完成。回到家目录，从 git clone ~/logops-prep ~/x 开始。'
+echo '准备完成。留在当前项目目录，下一步执行 ./init.sh'

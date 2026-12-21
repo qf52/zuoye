@@ -2,45 +2,65 @@
 
 LogOps 从本地 Nginx access log 生成 Markdown 和 CSV，再由 Docker Compose 启动 Nginx 看板与 PostgreSQL 历史库。样例为脚本生成的 100,000 行数据，独立 IP 指去重后的来源地址数量。
 
-## 三条部署命令
+## 01 现场克隆并载入镜像
 
-先在普通账号的 Bash 中执行准备步骤。需本机 Linux x86_64、Git、已授权的 Docker 和支持 --wait-timeout 的 Compose。使用老师分配的空闲端口，以下示例是 18081。请先确认老师允许演示电脑访问此端口。看板没有登录，仅用样例。
-
-~~~bash
-cd ~
-git clone https://github.com/qf52/zuoye.git logops-prep
-bash ~/logops-prep/offline/load.sh
-~~~
-
-准备成功后，从家目录开始演示。目标目录 x 和项目 demo1 必须未占用。
+在 Linux x86_64 的普通账号下使用 Bash、Git、本机 Docker 和支持 `--wait-timeout` 的 Compose。以下步骤对应首次部署，使用空闲的项目名 demo1 和端口 18081。每行执行成功后再继续。
 
 ~~~bash
-git clone ~/logops-prep ~/x
-cd ~/x && ./init.sh && sed -i 's/^COMPOSE_PROJECT_NAME=.*/COMPOSE_PROJECT_NAME=demo1/;s/^WEB_BIND=.*/WEB_BIND=0.0.0.0/;s/^WEB_PORT=.*/WEB_PORT=18081/' .env
-./deploy.sh --offline
+git clone https://github.com/qf52/zuoye.git ~/zuoye
+cd ~/zuoye
+git --no-pager log --oneline -7
+git ls-files -d
+git ls-files
+bash offline/load.sh
 ~~~
 
-docker compose port web 8080 应显示 0.0.0.0:18081。服务器自测用 http://127.0.0.1:18081/ ，电脑浏览器用 http://服务器可达地址:18081/ 。没有入站许可时请老师提供转发方式。不要公开数据库。
+镜像分片在 offline 目录。看到“准备完成”后留在当前目录，继续第 02 步。样例由仓库内的 tools/sample.sh 生成。
 
-## 手工分析和现场验收（在以上部署之后执行）
+## 02 初始化
+
+看板仅用于样例数据，没有登录功能。仅在老师允许外部访问且已限制访问来源时执行设置 WEB_BIND 的一行。使用 SSH 转发时保留默认的 127.0.0.1。
 
 ~~~bash
 ./init.sh
+sed -i 's/^COMPOSE_PROJECT_NAME=.*/COMPOSE_PROJECT_NAME=demo1/' .env
+sed -i 's/^WEB_BIND=.*/WEB_BIND=0.0.0.0/' .env
+sed -i 's/^WEB_PORT=.*/WEB_PORT=18081/' .env
+head -4 .env
+docker compose config -q
+~~~
+
+## 手工分析和离线部署
+
+~~~bash
 ./init.sh
 ./tools/sample.sh
 ./analyze.sh --log data/logs/access.log --top 10 --out out
 head -n 12 out/report.md
 head -n 10 out/summary.csv
 docker compose config -q
-./deploy.sh --offline
+time ./deploy.sh --offline
 docker compose ps
+docker compose port web 8080
 curl -fsS http://127.0.0.1:18081/healthz
+curl -fsS http://127.0.0.1:18081/report/summary.csv | head -5
 docker compose exec -T web whoami
+~~~
+
+直连模式下，端口映射应显示 0.0.0.0:18081。电脑浏览器打开 http://服务器可达地址:18081/ ，将中文部分换成老师提供的地址。127.0.0.1:18081 供服务器自测或 SSH 转发使用。
+
+## 故障演示与恢复
+
+以下操作会暂时停止本项目网页服务。第一次巡检应通过，停机后的巡检应返回 1，恢复后应再次通过。
+
+~~~bash
+./check.sh
 docker compose stop web
 ./check.sh
 echo "$?"
 tail -n 5 out/alert.log
 docker compose up -d --no-build --pull never --wait
+./check.sh
 docker inspect --format '{{json .Mounts}}' "$(docker compose ps -q web)"
 ~~~
 
@@ -53,9 +73,6 @@ docker inspect --format '{{json .Mounts}}' "$(docker compose ps -q web)"
 ## 镜像、巡检、计划任务
 
 ~~~bash
-docker image load -i logops-images-linux-amd64.tar.gz
-./deploy.sh                  # 包含 build，预拉取基础镜像；联网环境构建
-./deploy.sh --offline        # 直接使用已载入的最终镜像
 ./check.sh                   # 默认磁盘超过 80% 或内存超过 90% 告警
 ./maintain.sh --daily        # 自行运行一次日报与归档
 ./maintain.sh --install-cron # 每 5 分钟巡检，每天 02:15 日报
