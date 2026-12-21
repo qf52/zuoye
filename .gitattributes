@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.png binary
 *.bundle binary
+
+offline/images.* binary

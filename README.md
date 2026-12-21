@@ -4,17 +4,25 @@ LogOps 从本地 Nginx access log 生成 Markdown 和 CSV，再由 Docker Compos
 
 ## 三条部署命令
 
-教师机器需有 Ubuntu、Bash、Git、Docker Engine、Compose v2、curl 和常用系统工具。Docker 操作需有权限。提前加载配套 linux/amd64 镜像，现场可断网。
+先在普通账号的 Bash 中执行准备步骤。需本机 Linux x86_64、Git、已授权的 Docker 和支持 --wait-timeout 的 Compose。使用老师分配的空闲端口，以下示例是 18081。请先确认老师允许演示电脑访问此端口。看板没有登录，仅用样例。
 
 ~~~bash
-git clone logops.bundle logops
-cd logops && ./init.sh
+cd ~
+git clone https://github.com/qf52/zuoye.git logops-prep
+bash ~/logops-prep/offline/load.sh
+~~~
+
+准备成功后，从家目录开始演示。目标目录 x 和项目 demo1 必须未占用。
+
+~~~bash
+git clone ~/logops-prep ~/x
+cd ~/x && ./init.sh && sed -i 's/^COMPOSE_PROJECT_NAME=.*/COMPOSE_PROJECT_NAME=demo1/;s/^WEB_BIND=.*/WEB_BIND=0.0.0.0/;s/^WEB_PORT=.*/WEB_PORT=18081/' .env
 ./deploy.sh --offline
 ~~~
 
-本地打开 http://127.0.0.1:8080/ 。同台机器端口冲突时改 .env 的 WEB_PORT。想让同一可信局域网的另一台机器访问，可将 WEB_BIND 改为演示主机的局域网地址并允许相应端口。默认回环绑定。DB 没有发布宿主端口。
+docker compose port web 8080 应显示 0.0.0.0:18081。服务器自测用 http://127.0.0.1:18081/ ，电脑浏览器用 http://服务器可达地址:18081/ 。没有入站许可时请老师提供转发方式。不要公开数据库。
 
-## 手工分析和现场验收
+## 手工分析和现场验收（在以上部署之后执行）
 
 ~~~bash
 ./init.sh
@@ -26,7 +34,7 @@ head -n 10 out/summary.csv
 docker compose config -q
 ./deploy.sh --offline
 docker compose ps
-curl -fsS http://127.0.0.1:8080/healthz
+curl -fsS http://127.0.0.1:18081/healthz
 docker compose exec -T web whoami
 docker compose stop web
 ./check.sh
