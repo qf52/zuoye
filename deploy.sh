@@ -44,7 +44,7 @@ if [[ -n $old_web ]]; then
     old_web_state=$(docker inspect -f '{{.State.Status}}' "$old_web")
 fi
 if [[ -n $old_db ]]; then old_db_state=$(docker inspect -f '{{.State.Status}}' "$old_db"); fi
-previous_tag=$(docker image inspect -f '{{.Id}}' logops-web:1.0 2>/dev/null || true)
+previous_tag=$(docker image inspect -f '{{.Id}}' logops-web:qf52-ff2738342399 2>/dev/null || true)
 work=$(mktemp -d "$ROOT/out/.deploy.XXXXXX")
 touched=0
 cleanup() {
@@ -57,7 +57,7 @@ cleanup() {
             dc down || log '回滚未完成，请检查 Compose' >&2
         else
             if [[ -n $old_web_image ]]; then
-                if ! docker tag "$old_web_image" logops-web:1.0 || ! dc up -d --no-build --pull never web; then
+                if ! docker tag "$old_web_image" logops-web:qf52-ff2738342399 || ! dc up -d --no-build --pull never web; then
                     log '原 Web 容器恢复失败，请检查 Compose' >&2
                 fi
                 if [[ $old_web_state != running ]]; then dc stop web || log '原 Web 停止状态未恢复' >&2; fi
@@ -68,17 +68,17 @@ cleanup() {
             elif [[ $old_db_state != running ]]; then dc stop db || log '原数据库停止状态未恢复' >&2; fi
         fi
         if [[ -n $previous_tag && -z $old_web_image ]]; then
-            docker tag "$previous_tag" logops-web:1.0 || log '原镜像标签恢复失败' >&2
+            docker tag "$previous_tag" logops-web:qf52-ff2738342399 || log '原镜像标签恢复失败' >&2
         fi
     fi
     exit "$rc"
 }
 trap cleanup EXIT
-docker image inspect postgres:16-alpine >/dev/null 2>&1 || die '缺少 postgres:16-alpine。先 docker load 或 docker pull'
+docker image inspect logops-postgres:qf52-a3c40a6a77a9 >/dev/null 2>&1 || die '缺少 logops-postgres:qf52-a3c40a6a77a9。先运行 bash offline/load.sh'
 if (( offline )); then
-    docker image inspect logops-web:1.0 >/dev/null 2>&1 || die '请先 docker load 离线镜像'
+    docker image inspect logops-web:qf52-ff2738342399 >/dev/null 2>&1 || die '请先运行 bash offline/load.sh'
 else
-    docker image inspect nginx:alpine >/dev/null 2>&1 || die '缺少 nginx:alpine。先 docker load 或 docker pull'
+    docker image inspect logops-nginx:qf52-62d1c420c34a >/dev/null 2>&1 || die '缺少 logops-nginx:qf52-62d1c420c34a。先运行 bash offline/load.sh'
     log '构建 Web 镜像'
     dc build web
 fi

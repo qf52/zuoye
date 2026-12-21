@@ -54,7 +54,7 @@ grep -q '5xx明细' out/report.md
 pass '06 报告包含六类指标'
 load_env
 start=$SECONDS
-./deploy.sh
+./deploy.sh --offline
 elapsed=$((SECONDS-start))
 (( elapsed < 600 )) || die '部署超时'
 host=$WEB_BIND
@@ -64,7 +64,7 @@ curl -fsS "http://$host:$WEB_PORT/" >"$tmp/index.html"
 grep -q '课程网站访问看板' "$tmp/index.html"
 curl -fsS "http://$host:$WEB_PORT/report/summary.csv" >"$tmp/web.csv"
 cmp out/summary.csv "$tmp/web.csv"
-size=$(docker image inspect -f '{{.Size}}' logops-web:1.0)
+size=$(docker image inspect -f '{{.Size}}' logops-web:qf52-ff2738342399)
 printf 'web image bytes=%s\n' "$size"
 (( size < 100000000 )) || die 'Web 镜像大于 100 MB'
 pass '07 镜像与 HTTP 输出'

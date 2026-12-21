@@ -1,4 +1,4 @@
-ARG WEB_BASE=nginx:alpine
+ARG WEB_BASE=logops-nginx:qf52-62d1c420c34a
 FROM ${WEB_BASE} AS site
 WORKDIR /build
 COPY web/index.html web/dashboard.js ./

@@ -2,56 +2,42 @@
 
 LogOps 从本地 Nginx access log 生成 Markdown 和 CSV，再由 Docker Compose 启动 Nginx 看板与 PostgreSQL 历史库。样例为脚本生成的 100,000 行数据，独立 IP 指去重后的来源地址数量。
 
-## 已有工作目录的升级
+## 01 从新目录开始
 
-在含有 compose.yml 和 offline 的项目目录执行。若 Git 报本地修改冲突，请保留修改，先不要继续。8080 已被其他服务占用时请联系老师，不要停止其他组的服务。
+在老师提供的 Linux x86_64 终端逐行执行。需要 Git、可用的本机 Docker 和支持 --wait-timeout 的 Compose。原来的 zuoye 目录可保留。请确认本组获准使用 8080。
 
 ~~~bash
-git pull --ff-only
+git clone https://github.com/qf52/zuoye.git ~/logops8080
+cd ~/logops8080
 unset COMPOSE_PROJECT_NAME COMPOSE_FILE WEB_BIND WEB_PORT WEB_INTERNAL_PORT
 bash offline/load.sh
 ~~~
 
-接第 02 步。每个新终端都要清除上面五个可能覆盖项目配置的变量。只修改当前会话。
+先核对分片，取出原镜像层，配上课程专用标签，再交给 Docker。不会替换已有的 logops-web:1.0、postgres:16-alpine 或 nginx:alpine。若课程专用标签本身冲突，保留原镜像并停止。需要额外约 140 MiB 的临时空间。
 
-## 01 现场克隆并载入镜像
+## 02 初始化和部署
 
-在 Linux x86_64 的普通账号下使用 Bash、Git、本机 Docker 和支持 `--wait-timeout` 的 Compose。以下步骤对应首次部署，使用空闲的项目名 demo1 和端口 8080。每行执行成功后再继续。
-
-~~~bash
-git clone https://github.com/qf52/zuoye.git ~/zuoye
-cd ~/zuoye
-git --no-pager log --oneline -7
-git ls-files -d
-git ls-files
-unset COMPOSE_PROJECT_NAME COMPOSE_FILE WEB_BIND WEB_PORT WEB_INTERNAL_PORT
-bash offline/load.sh
-~~~
-
-镜像分片在 offline 目录。看到“准备完成”后留在当前目录，继续第 02 步。样例由仓库内的 tools/sample.sh 生成。
-
-## 02 初始化
-
-本版使用 8080 → 8080。看板只展示课程样例，无登录。默认在所有 IPv4 接口监听，请由老师限制可访问的来源。若只允许本机或 SSH 转发，将 WEB_BIND 改为 127.0.0.1。
-首次初始化会生成密码。旧目录中 .env 会被保留，下面的 sed 只更新监听地址和两个端口，不改变项目名和数据库密码。
+首次初始化生成独立项目名 logops_用户编号_随机串和数据库密码。再次执行保留 .env。直连模式使用 8080 端口，仅用样例数据。若老师只允许 SSH 转发，在部署前将 .env 的 WEB_BIND 改为 127.0.0.1。
 
 ~~~bash
 ./init.sh
-sed -i 's/^WEB_BIND=.*/WEB_BIND=0.0.0.0/;s/^WEB_PORT=.*/WEB_PORT=8080/;s/^WEB_INTERNAL_PORT=.*/WEB_INTERNAL_PORT=8080/' .env
 head -4 .env
 docker compose config -q
+time ./deploy.sh --offline
+docker compose ps
+docker compose port web 8080
+curl -fsS http://127.0.0.1:8080/report/summary.csv | head -5
 ~~~
 
-## 手工分析和离线部署
+首次部署会自动生成示例日志。看到两个 healthy 和 CSV 的五行统计后，从浏览器打开 http://老师提供的地址:8080/ 。如端口已被他人占用，请联系老师，勿停止其他项目。
+
+## 手工分析和现场验收
 
 ~~~bash
-./init.sh
 ./tools/sample.sh
 ./analyze.sh --log data/logs/access.log --top 10 --out out
 head -n 12 out/report.md
 head -n 10 out/summary.csv
-docker compose config -q
-time ./deploy.sh --offline
 docker compose ps
 docker compose port web 8080
 curl -fsS http://127.0.0.1:8080/healthz

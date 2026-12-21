@@ -3,9 +3,9 @@ services:
     build:
       context: .
       args:
-        WEB_BASE: nginx:alpine
+        WEB_BASE: logops-nginx:qf52-62d1c420c34a
         WEB_INTERNAL_PORT: ${WEB_INTERNAL_PORT:?run init.sh}
-    image: logops-web:1.0
+    image: logops-web:qf52-ff2738342399
     pull_policy: never
     restart: unless-stopped
     environment:
@@ -29,7 +29,7 @@ services:
       driver: json-file
       options: {max-size: "10m", max-file: "3"}
   db:
-    image: postgres:16-alpine
+    image: logops-postgres:qf52-a3c40a6a77a9
     pull_policy: never
     restart: unless-stopped
     environment:

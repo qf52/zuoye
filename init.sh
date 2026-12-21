@@ -11,15 +11,17 @@ mkdir -p "$ROOT/data/logs" "$ROOT/out" "$ROOT/conf"
 if [[ -e $ROOT/.env ]]; then
     log '.env 已存在，跳过'
 else
-    project=$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' "$ROOT/.env.example")
-    if docker volume inspect "${project}_dbdata" >/dev/null 2>&1; then
-        die "已有 ${project}_dbdata 卷，请确认原项目和配置，未生成新密码"
-    fi
     umask 077
     temp=$(mktemp "$ROOT/.env.XXXXXX")
     trap 'rm -f -- "$temp"' EXIT
+    # One namespace per checkout, stable once .env has been published.
+    project=logops_$(id -u)_$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')
+    if docker volume inspect "${project}_dbdata" >/dev/null 2>&1; then
+        die "已有同名数据库卷，未修改，重新执行 ./init.sh 生成其他名称"
+    fi
     secret=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
-    sed "s/^POSTGRES_PASSWORD=GENERATE$/POSTGRES_PASSWORD=$secret/" "$ROOT/.env.example" > "$temp"
+    sed -e "s/^POSTGRES_PASSWORD=GENERATE$/POSTGRES_PASSWORD=$secret/" \
+        -e "s/^COMPOSE_PROJECT_NAME=.*/COMPOSE_PROJECT_NAME=$project/" "$ROOT/.env.example" > "$temp"
     if ln "$temp" "$ROOT/.env" 2>/dev/null; then
         log '.env 已生成，权限 600'
     elif [[ -f $ROOT/.env ]]; then
