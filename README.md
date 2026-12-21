@@ -2,9 +2,21 @@
 
 LogOps 从本地 Nginx access log 生成 Markdown 和 CSV，再由 Docker Compose 启动 Nginx 看板与 PostgreSQL 历史库。样例为脚本生成的 100,000 行数据，独立 IP 指去重后的来源地址数量。
 
+## 已有工作目录的升级
+
+在含有 compose.yml 和 offline 的项目目录执行。若 Git 报本地修改冲突，请保留修改，先不要继续。8080 已被其他服务占用时请联系老师，不要停止其他组的服务。
+
+~~~bash
+git pull --ff-only
+unset COMPOSE_PROJECT_NAME COMPOSE_FILE WEB_BIND WEB_PORT WEB_INTERNAL_PORT
+bash offline/load.sh
+~~~
+
+接第 02 步。每个新终端都要清除上面五个可能覆盖项目配置的变量。只修改当前会话。
+
 ## 01 现场克隆并载入镜像
 
-在 Linux x86_64 的普通账号下使用 Bash、Git、本机 Docker 和支持 `--wait-timeout` 的 Compose。以下步骤对应首次部署，使用空闲的项目名 demo1 和端口 18081。每行执行成功后再继续。
+在 Linux x86_64 的普通账号下使用 Bash、Git、本机 Docker 和支持 `--wait-timeout` 的 Compose。以下步骤对应首次部署，使用空闲的项目名 demo1 和端口 8080。每行执行成功后再继续。
 
 ~~~bash
 git clone https://github.com/qf52/zuoye.git ~/zuoye
@@ -12,6 +24,7 @@ cd ~/zuoye
 git --no-pager log --oneline -7
 git ls-files -d
 git ls-files
+unset COMPOSE_PROJECT_NAME COMPOSE_FILE WEB_BIND WEB_PORT WEB_INTERNAL_PORT
 bash offline/load.sh
 ~~~
 
@@ -19,13 +32,12 @@ bash offline/load.sh
 
 ## 02 初始化
 
-看板仅用于样例数据，没有登录功能。仅在老师允许外部访问且已限制访问来源时执行设置 WEB_BIND 的一行。使用 SSH 转发时保留默认的 127.0.0.1。
+本版使用 8080 → 8080。看板只展示课程样例，无登录。默认在所有 IPv4 接口监听，请由老师限制可访问的来源。若只允许本机或 SSH 转发，将 WEB_BIND 改为 127.0.0.1。
+首次初始化会生成密码。旧目录中 .env 会被保留，下面的 sed 只更新监听地址和两个端口，不改变项目名和数据库密码。
 
 ~~~bash
 ./init.sh
-sed -i 's/^COMPOSE_PROJECT_NAME=.*/COMPOSE_PROJECT_NAME=demo1/' .env
-sed -i 's/^WEB_BIND=.*/WEB_BIND=0.0.0.0/' .env
-sed -i 's/^WEB_PORT=.*/WEB_PORT=18081/' .env
+sed -i 's/^WEB_BIND=.*/WEB_BIND=0.0.0.0/;s/^WEB_PORT=.*/WEB_PORT=8080/;s/^WEB_INTERNAL_PORT=.*/WEB_INTERNAL_PORT=8080/' .env
 head -4 .env
 docker compose config -q
 ~~~
@@ -42,12 +54,12 @@ docker compose config -q
 time ./deploy.sh --offline
 docker compose ps
 docker compose port web 8080
-curl -fsS http://127.0.0.1:18081/healthz
-curl -fsS http://127.0.0.1:18081/report/summary.csv | head -5
+curl -fsS http://127.0.0.1:8080/healthz
+curl -fsS http://127.0.0.1:8080/report/summary.csv | head -5
 docker compose exec -T web whoami
 ~~~
 
-直连模式下，端口映射应显示 0.0.0.0:18081。电脑浏览器打开 http://服务器可达地址:18081/ ，将中文部分换成老师提供的地址。127.0.0.1:18081 供服务器自测或 SSH 转发使用。
+直连模式下，端口映射应显示 0.0.0.0:8080。电脑浏览器打开 http://服务器可达地址:8080/ ，将中文部分换成老师提供的地址。127.0.0.1:8080 供服务器自测或 SSH 转发使用。
 
 ## 故障演示与恢复
 

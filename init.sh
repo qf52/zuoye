@@ -11,6 +11,10 @@ mkdir -p "$ROOT/data/logs" "$ROOT/out" "$ROOT/conf"
 if [[ -e $ROOT/.env ]]; then
     log '.env 已存在，跳过'
 else
+    project=$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' "$ROOT/.env.example")
+    if docker volume inspect "${project}_dbdata" >/dev/null 2>&1; then
+        die "已有 ${project}_dbdata 卷，请确认原项目和配置，未生成新密码"
+    fi
     umask 077
     temp=$(mktemp "$ROOT/.env.XXXXXX")
     trap 'rm -f -- "$temp"' EXIT

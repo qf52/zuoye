@@ -25,6 +25,17 @@ exec 9>"$ROOT/out/.deploy.lock"
 flock -n 9 || die '已有部署正在进行'
 old_web=$(dc ps -aq web)
 old_db=$(dc ps -aq db)
+for cid in $old_web $old_db; do
+    owner=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$cid")
+    [[ $owner == "$ROOT" ]] || die "项目 $COMPOSE_PROJECT_NAME 已被其他目录使用，不会修改其容器"
+done
+published=$(docker ps --no-trunc --format '{{.ID}} {{.Ports}}' | awk -v p=":$WEB_PORT->" 'index($0,p){print $1}')
+for cid in $published; do
+    [[ -n $old_web && $cid == "$old_web"* ]] || die "端口 $WEB_PORT 已被其他容器使用，请联系老师，未停止其他服务"
+done
+if [[ -z $old_web && -n $(ss -Hltn "sport = :$WEB_PORT") ]]; then
+    die "端口 $WEB_PORT 已被占用，请联系老师"
+fi
 old_web_image=
 old_web_state=
 old_db_state=

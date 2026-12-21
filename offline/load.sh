@@ -10,10 +10,7 @@ done
 [[ $(docker context inspect --format '{{.Endpoints.docker.Host}}') == unix://* ]] || fail "需要本机 Docker 上下文"
 docker info >/dev/null || fail "请老师确认本账号有 Docker 使用权限"
 docker compose up --help | grep -- --wait-timeout >/dev/null || fail "需支持 --wait-timeout 的 Compose"
-[[ -z ${COMPOSE_PROJECT_NAME:-}${COMPOSE_FILE:-}${WEB_PORT:-}${WEB_BIND:-}${WEB_INTERNAL_PORT:-} ]] || fail "当前终端有配置覆盖变量，请换干净终端"
-[[ -z $(ss -Hltn 'sport = :18081') && -z $(docker ps -q --filter publish=18081) ]] || fail "18081 已占用"
-filter=label=com.docker.compose.project=demo1
-[[ -z $(docker ps -aq --filter "$filter") && -z $(docker volume ls -q --filter "$filter") && -z $(docker network ls -q --filter "$filter") && -z $(docker volume ls -q --filter name=^demo1_dbdata$) ]] || fail "demo1 已在使用"
+unset COMPOSE_PROJECT_NAME COMPOSE_FILE WEB_PORT WEB_BIND WEB_INTERNAL_PORT
 sha256sum -c SHA256SUMS
 missing=0
 conflict=0
